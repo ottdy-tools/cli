@@ -10,11 +10,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/ottdy/git-tidy/internal/classify"
-	"github.com/ottdy/git-tidy/internal/gitx"
-	"github.com/ottdy/git-tidy/internal/pick"
-	"github.com/ottdy/git-tidy/internal/reason"
-	"github.com/ottdy/git-tidy/internal/runtimechannel"
+	"github.com/ottdy-tools/git-tidy/internal/classify"
+	"github.com/ottdy-tools/git-tidy/internal/gitx"
+	"github.com/ottdy-tools/git-tidy/internal/pick"
+	"github.com/ottdy-tools/git-tidy/internal/reason"
+	"github.com/ottdy-tools/git-tidy/internal/runtimechannel"
 )
 
 var version = "dev"

@@ -3,7 +3,7 @@ package shell
 import (
 	"fmt"
 
-	"github.com/ottdy/jg/plugin"
+	"github.com/ottdy-tools/jg/plugin"
 )
 
 func InitZsh() string {

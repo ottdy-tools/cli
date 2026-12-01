@@ -9,12 +9,12 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/ottdy/jg/internal/entry"
-	"github.com/ottdy/jg/internal/frecency"
-	"github.com/ottdy/jg/internal/fzf"
-	"github.com/ottdy/jg/internal/runtimechannel"
-	"github.com/ottdy/jg/internal/scheduler"
-	"github.com/ottdy/jg/internal/shell"
+	"github.com/ottdy-tools/jg/internal/entry"
+	"github.com/ottdy-tools/jg/internal/frecency"
+	"github.com/ottdy-tools/jg/internal/fzf"
+	"github.com/ottdy-tools/jg/internal/runtimechannel"
+	"github.com/ottdy-tools/jg/internal/scheduler"
+	"github.com/ottdy-tools/jg/internal/shell"
 )
 
 var version = "dev"

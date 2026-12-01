@@ -45,7 +45,7 @@ jobs:
       - name: Check out Homebrew tap contract
         uses: actions/checkout@v6
         with:
-          repository: ottdy/homebrew-tap
+          repository: ottdy-tools/homebrew-tap
           ref: f5670e385219b19976d53226a5888625f5ad6d5d
           persist-credentials: false
           path: .runtime-channel/homebrew-tap

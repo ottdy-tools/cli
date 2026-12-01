@@ -14,9 +14,9 @@ import (
 
 	"golang.org/x/term"
 
-	"github.com/ottdy/cli/apps/totp/internal/code"
-	"github.com/ottdy/cli/apps/totp/internal/runtimechannel"
-	"github.com/ottdy/cli/apps/totp/internal/store"
+	"github.com/ottdy-tools/cli/apps/totp/internal/code"
+	"github.com/ottdy-tools/cli/apps/totp/internal/runtimechannel"
+	"github.com/ottdy-tools/cli/apps/totp/internal/store"
 )
 
 // version is injected at build time via -ldflags "-X main.version=...".

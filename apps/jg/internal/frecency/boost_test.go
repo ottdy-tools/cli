@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ottdy/jg/internal/entry"
+	"github.com/ottdy-tools/jg/internal/entry"
 )
 
 func TestMatchTier(t *testing.T) {

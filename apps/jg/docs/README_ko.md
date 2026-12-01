@@ -9,7 +9,7 @@ Frecency 기반 Git 저장소 빠른 점프 CLI
 ## 설치
 
 ```bash
-brew install ottdy/tap/jg
+brew install ottdy-tools/tap/jg
 ```
 
 `fzf`가 의존성으로 자동 설치됩니다.

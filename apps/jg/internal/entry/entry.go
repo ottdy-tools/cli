@@ -11,7 +11,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/ottdy/jg/internal/xdgpath"
+	"github.com/ottdy-tools/jg/internal/xdgpath"
 )
 
 // DataFile is the path to the data file. Override in tests.

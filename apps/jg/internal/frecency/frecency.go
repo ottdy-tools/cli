@@ -4,7 +4,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/ottdy/jg/internal/entry"
+	"github.com/ottdy-tools/jg/internal/entry"
 )
 
 // Score calculates the frecency score for an entry.

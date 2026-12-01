@@ -1,4 +1,4 @@
-module github.com/ottdy/git-update-default
+module github.com/ottdy-tools/git-update-default
 
 go 1.23
 

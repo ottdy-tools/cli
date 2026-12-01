@@ -6,10 +6,10 @@ import (
 	"path/filepath"
 	"syscall"
 
-	"github.com/ottdy/git-update-default/internal/confirm"
-	"github.com/ottdy/git-update-default/internal/gitx"
-	"github.com/ottdy/git-update-default/internal/resolve"
-	"github.com/ottdy/git-update-default/internal/runtimechannel"
+	"github.com/ottdy-tools/git-update-default/internal/confirm"
+	"github.com/ottdy-tools/git-update-default/internal/gitx"
+	"github.com/ottdy-tools/git-update-default/internal/resolve"
+	"github.com/ottdy-tools/git-update-default/internal/runtimechannel"
 )
 
 var version = "dev"

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ottdy/git-tidy/internal/classify"
+	"github.com/ottdy-tools/git-tidy/internal/classify"
 )
 
 func TestParseArgs(t *testing.T) {

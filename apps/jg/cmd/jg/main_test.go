@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/ottdy/jg/internal/worktree"
+	"github.com/ottdy-tools/jg/internal/worktree"
 )
 
 func TestJgwFlowDecision(t *testing.T) {

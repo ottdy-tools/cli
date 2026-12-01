@@ -12,7 +12,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/ottdy/jg/internal/xdgpath"
+	"github.com/ottdy-tools/jg/internal/xdgpath"
 )
 
 // DataFile is the path to the worktree frecency data file. Override in tests.
