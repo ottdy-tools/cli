@@ -8,6 +8,7 @@
 
 | 도구 | 언어 | 설명 |
 |------|------|------|
+| [dia-tabs-cli](../apps/dia-tabs-cli/) | Go, Swift | Dia 브라우저의 열린 탭을 찾고 묶고 스냅숏으로 비교하고 정리한다. Dia 자동화 권한은 작은 도우미 앱 하나만 갖는다 (macOS 전용). |
 | [git-tidy](../apps/git-tidy/) | Go | 작업이 끝났거나 오래 방치된 로컬 git 브랜치를 정리. upstream 사라짐·merged·stale 신호로 후보를 찾는다. |
 | [git-update-default](../apps/git-update-default/) | Go | 현재 저장소를 원격 default branch 최신으로 전환. |
 | [jg / jgw](../apps/jg/) | Go | 사용 빈도 기반으로 git 저장소(jg) 와 한 저장소의 worktree 들(jgw) 사이를 빠르게 점프하는 CLI. |

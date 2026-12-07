@@ -60,6 +60,7 @@ check_tool() {
   gocache=$(cd "$repo_root/apps/$tool" && mise exec -- go env GOCACHE)
   aliases=""
   case $tool in
+  dia-tabs-cli) aliases="dia-tabs-browser" ;;
   git-tidy) aliases="gtidy" ;;
   jg) aliases="jgw" ;;
   esac

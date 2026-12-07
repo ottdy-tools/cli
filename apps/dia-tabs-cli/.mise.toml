@@ -1,0 +1,115 @@
+[tools]
+go = "1.23"
+
+[tasks.build]
+description = "Build build/bin/dia-tabs-cli and build/libexec/DiaTabsCLI.app"
+run = """
+set -eu
+rm -rf build
+go build -o build/bin/dia-tabs-cli ./cmd/dia-tabs-cli
+sh scripts/build-app.sh build/libexec/DiaTabsCLI.app
+"""
+
+[tasks.test]
+description = "Run tests"
+run = "go test ./..."
+
+[tasks.lint]
+description = "Run go vet (lightweight lint)"
+run = "go vet ./..."
+
+[tasks.fmt]
+description = "Format code"
+run = "gofmt -w ."
+
+[tasks.fmt-check]
+description = "Check formatting (CI)"
+run = "test -z \"$(gofmt -l .)\""
+
+[tasks.install]
+description = "Build and install to ~/.local/bin (dia-tabs-cli + dia-tabs-browser symlink) and ~/.local/libexec/DiaTabsCLI.app"
+run = """
+set -eu
+bin_dir="$HOME/.local/bin"
+app_dir="$HOME/.local/libexec"
+mkdir -p "$bin_dir" "$app_dir"
+
+state_path=""
+if command -v brew >/dev/null 2>&1; then
+  prefix="$(brew --prefix)"
+  state_path="$prefix/var/silee-tools/dia-tabs-cli/active-channel"
+fi
+
+target="$bin_dir/dia-tabs-cli"
+app="$app_dir/DiaTabsCLI.app"
+tmp="$(mktemp "$bin_dir/.dia-tabs-cli.XXXXXX")"
+app_tmp="$(mktemp -d "$app_dir/.DiaTabsCLI.XXXXXX")"
+state_tmp=""
+binary_backup=""
+app_backup=""
+installed=0
+cleanup() {
+  if [ "$installed" -eq 1 ]; then
+    if [ -n "$binary_backup" ]; then
+      mv "$binary_backup" "$target"
+      binary_backup=""
+    else
+      rm -f "$target"
+    fi
+    rm -rf "$app"
+    if [ -n "$app_backup" ]; then
+      mv "$app_backup" "$app"
+      app_backup=""
+    fi
+    installed=0
+  fi
+  rm -f "$tmp"
+  rm -rf "$app_tmp"
+  [ -z "$state_tmp" ] || rm -f "$state_tmp"
+  [ -z "$binary_backup" ] || rm -f "$binary_backup"
+}
+trap cleanup EXIT HUP INT TERM
+if [ -n "$state_path" ]; then
+  go build -ldflags "-X=main.runtimeStatePath=$state_path" -o "$tmp" ./cmd/dia-tabs-cli
+else
+  go build -o "$tmp" ./cmd/dia-tabs-cli
+fi
+sh scripts/build-app.sh "$app_tmp/DiaTabsCLI.app"
+
+if [ -n "$state_path" ]; then
+  mkdir -p "$(dirname "$state_path")"
+  state_tmp="$(mktemp "$(dirname "$state_path")/.active-channel.XXXXXX")"
+  printf 'channel=dev\n' >"$state_tmp"
+fi
+
+if [ -f "$target" ]; then
+  binary_backup="$(mktemp "$bin_dir/.dia-tabs-cli.backup.XXXXXX")"
+  cp -p "$target" "$binary_backup"
+fi
+if [ -e "$app" ]; then
+  app_backup="$app_tmp/DiaTabsCLI.backup.app"
+  mv "$app" "$app_backup"
+fi
+installed=1
+mv "$tmp" "$target"
+tmp=""
+mv "$app_tmp/DiaTabsCLI.app" "$app"
+
+if [ -n "$state_path" ]; then
+  mv "$state_tmp" "$state_path"
+  state_tmp=""
+fi
+installed=0
+rm -f "$binary_backup"
+binary_backup=""
+app_backup=""
+ln -sf "$target" "$bin_dir/dia-tabs-browser"
+"""
+
+[tasks.uninstall]
+description = "Remove local dev build, revert to brew version"
+run = """
+rm -f ~/.local/bin/dia-tabs-cli ~/.local/bin/dia-tabs-browser
+rm -rf ~/.local/libexec/DiaTabsCLI.app
+echo "Removed the local dev build — now using brew version"
+"""

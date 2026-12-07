@@ -72,7 +72,7 @@ gh secret set HOMEBREW_TAP_TOKEN \
 
 build-and-upload job 의 runner 는 다음 우선순위로 결정된다.
 
-- `apps/totp` 매트릭스: `vars.RUNNER_MACOS` 가 설정되어 있으면 그 값을, 아니면 `macos-latest`. (totp 만 cgo + Keychain 으로 macOS 가 강제됨)
+- `apps/totp`·`apps/dia-tabs-cli` 매트릭스: `vars.RUNNER_MACOS` 가 설정되어 있으면 그 값을, 아니면 `macos-latest`. (totp 는 cgo + Keychain, dia-tabs-cli 는 Swift 앱 빌드로 macOS 가 강제됨)
 - 그 외 매트릭스: `vars.RUNNER_LINUX` 가 설정되어 있으면 그 값을, 아니면 `ubuntu-latest`.
 
 자체 호스팅 macOS / Linux 러너가 있으면 GitHub Actions 의 self-hosted 러너 라벨을 `vars.RUNNER_MACOS` / `vars.RUNNER_LINUX` 에 등록한다. 미설정 시 GitHub-hosted 로 동작한다.
@@ -88,6 +88,7 @@ gh variable set RUNNER_MACOS --repo ottdy-tools/cli --body "self-hosted"
 
 | 도구 (apps/<tool>) | Formula |
 |---|---|
+| dia-tabs-cli | `dia-tabs-cli.rb` |
 | git-tidy | `git-tidy.rb` |
 | git-update-default | `git-update-default.rb` |
 | jg | `jg.rb` |

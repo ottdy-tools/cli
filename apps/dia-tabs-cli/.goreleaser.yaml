@@ -1,0 +1,44 @@
+version: 2
+
+project_name: dia-tabs-cli
+
+# macOS 전용: Dia 에 Apple Event 를 보내는 DiaTabsCLI.app(Swift)을 함께 싣는다.
+# 앱은 arm64·x86_64 를 합쳐 한 번 빌드하고 두 아카이브에 같이 넣는다.
+before:
+  hooks:
+    - rm -rf build
+    - sh scripts/build-app.sh build/libexec/DiaTabsCLI.app universal
+
+builds:
+  - main: ./cmd/dia-tabs-cli
+    binary: dia-tabs-cli
+    ldflags:
+      - -s -w -X main.version={{.Version}}
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - darwin
+    goarch:
+      - amd64
+      - arm64
+
+archives:
+  - formats: [tar.gz]
+    name_template: "{{ .ProjectName }}-v{{ .Version }}-{{ .Os }}-{{ .Arch }}"
+    files:
+      - completions/*
+      - src: build/libexec/DiaTabsCLI.app
+        dst: DiaTabsCLI.app
+
+checksum:
+  name_template: "checksums.txt"
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^chore:"
+
+release:
+  disable: true

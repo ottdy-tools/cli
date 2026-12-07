@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleIdentifier</key><string>kr.silee.dia-tabs-cli</string>
+  <key>CFBundleName</key><string>DiaTabsCLI</string>
+  <key>CFBundleExecutable</key><string>DiaTabsCLI</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleShortVersionString</key><string>1.0</string>
+  <key>LSUIElement</key><true/>
+  <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>NSAppleEventsUsageDescription</key><string>dia-tabs-cli 가 요청한 대로 Dia 의 탭 목록을 읽고 탭을 열고 닫고 옮기며 창 상태를 바꿉니다. 탭 안에서 스크립트를 실행하지 않습니다.</string>
+</dict>
+</plist>
