@@ -26,7 +26,7 @@
 ## 모노레포 컨벤션
 
 - 한 도구 = `apps/<tool>/` 한 디렉토리. 도구 사이 코드 공유 금지 (각자 독립).
-- 현재 등록된 도구: git-tidy, git-update-default, jg/jgw, totp. 모든 등록 도구는 `apps/<tool>/` 아래에 자체 Go 진입점과 `internal/` 패키지, README, `.mise.toml`, GoReleaser 설정을 둔다.
+- 현재 등록된 도구: dia-tabs-cli/dia-tabs-browser, git-tidy, git-update-default, jg/jgw, totp. 모든 등록 도구는 `apps/<tool>/` 아래에 자체 Go 진입점과 `internal/` 패키지, README, `.mise.toml`, GoReleaser 설정을 둔다.
 - 도구 추가: `apps/<new-tool>/` 생성, 그 안에 `.mise.toml` + `README.md` + 진입점 + `.goreleaser.yaml` 를 둔다. 공통 릴리스 workflow 는 모든 도구가 GoReleaser 기반이라고 가정하므로, GoReleaser 설정 없이 추가하지 않는다. 루트 `README.md` 의 도구 표도 갱신한다.
 - 릴리스: 태그를 직접 만들지 않는다. main 의 Conventional Commits 가 누적되면 release-please-action 이 **변경된 도구의 버전 bump 를 묶은 단일 Release PR** 을 자동 생성하거나 갱신한다(`release-please-config.json` 의 `separate-pull-requests: false`). 이렇게 하나의 PR 로 모으는 이유는, 도구별로 PR 을 분리하면 여러 PR 이 공유 파일 `.release-please-manifest.json` 을 동시에 수정해 반복적으로 충돌하기 때문이다. 그 PR 의 본문에서 변경된 도구의 다음 버전과 CHANGELOG 변경분을 검토하고 merge 하는 것이 릴리스 결정이다. PR merge 시 bump 된 도구마다 `<tool>/v<MAJOR>.<MINOR>.<PATCH>` 태그와 빈 GitHub Release 가 자동 생성되고, 후속 matrix job 이 해당 도구의 artifact 를 빌드해 첨부한 뒤 homebrew-tap formula 의 sha256/version 을 자동 commit + push 한다.
 - CI: 도구별 `.github/workflows/<tool>-ci.yml` + paths 필터로 자기 디렉토리만 트리거.

@@ -1,0 +1,74 @@
+#compdef dia-tabs-cli dia-tabs-browser
+
+# 탭·프로필·창 후보는 dia-tabs-cli __complete 가 Dia 에서 읽어 「값<탭>설명」으로 낸다.
+__dia_tabs_cli_candidates() {
+  local kind=$1 label=$2
+  local -a lines items
+  local line value desc
+  lines=(${(f)"$(dia-tabs-cli __complete $kind 2>/dev/null)"})
+  for line in $lines; do
+    value=${line%%$'\t'*}
+    desc=${line#*$'\t'}
+    items+=("${value//:/\\:}:$desc")
+  done
+  _describe -t $kind $label items
+}
+
+__dia_tabs_cli_snapshots() {
+  local dir=${XDG_STATE_HOME:-$HOME/.local/state}/dia-tabs-cli/snapshots
+  local -a snaps
+  snaps=($dir/*Z.json(N))
+  _alternative \
+    "snapshots:스냅숏:compadd -a snaps" \
+    'files:파일:_files -g "*.json"'
+}
+
+if [[ $service == dia-tabs-browser ]]; then
+  _arguments '(-)'{-v,--version}'[버전]' '1:주소:_urls'
+  return
+fi
+
+local curcontext=$curcontext state line
+local -a commands
+commands=(
+  'list:모든 탭'
+  'find:제목·주소에 검색어가 든 탭'
+  'dupes:주소가 같은 탭 묶음'
+  'group:도메인·창·프로필별 묶음'
+  'snapshot:지금 탭을 저장'
+  'diff:마지막 스냅숏 대비 열린·닫힌 탭'
+  'export:창·프로필별 Markdown 목록'
+  'close:탭 닫기'
+  'open:새 탭 열기'
+  'move:탭을 다른 프로필로 옮기기'
+  'focus:탭으로 옮겨 가기'
+  'set-url:탭 주소 바꾸기'
+  'window:창 상태 바꾸기'
+  'browse:Claude 계정에 맞는 프로필로 링크 열기'
+)
+
+_arguments -C \
+  '(- *)'{-h,--help}'[사용법]' \
+  '(- *)'{-v,--version}'[버전]' \
+  '1:명령:->command' \
+  '*::인자:->args'
+
+case $state in
+  command) _describe -t commands '명령' commands ;;
+  args)
+    case $line[1] in
+      find) _arguments '1:검색어:' ;;
+      group) _arguments '--by[묶는 기준]:기준:(domain window profile)' ;;
+      snapshot) _arguments '--keep[남길 스냅숏 개수]:개수:' ;;
+      diff) _arguments '1:스냅숏 파일:__dia_tabs_cli_snapshots' ;;
+      export) _arguments '--md[Markdown 목록]' ;;
+      close) _arguments '--yes[닫기 실행]' '*:탭 id:{__dia_tabs_cli_candidates tabs 탭}' ;;
+      open) _arguments '--yes[열기 실행]' '--profile[프로필]:프로필:{__dia_tabs_cli_candidates profiles 프로필}' '1:주소:_urls' ;;
+      move) _arguments '--yes[옮기기 실행]' '--profile[대상 프로필]:프로필:{__dia_tabs_cli_candidates profiles 프로필}' '1:탭 id:{__dia_tabs_cli_candidates tabs 탭}' ;;
+      focus) _arguments '--yes[옮겨 가기 실행]' '1:탭 id:{__dia_tabs_cli_candidates tabs 탭}' ;;
+      set-url) _arguments '--yes[바꾸기 실행]' '1:탭 id:{__dia_tabs_cli_candidates tabs 탭}' '2:주소:_urls' ;;
+      window) _arguments '--yes[바꾸기 실행]' '1:창 id:{__dia_tabs_cli_candidates windows 창}' '2:속성:(minimized zoomed visible)' '3:값:(true false)' ;;
+      browse) _arguments '1:주소:_urls' ;;
+    esac
+    ;;
+esac
