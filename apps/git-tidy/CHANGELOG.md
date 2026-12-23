@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.1](https://github.com/ottdy-tools/cli/compare/git-tidy/v0.8.0...git-tidy/v0.8.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* 버전 표시의 저작권자를 ottdy 로 바꿉니다 ([411e3d6](https://github.com/ottdy-tools/cli/commit/411e3d61c5d5d0fb7d19bd150fc6c4f579aa7950))
+
 ## [0.8.0](https://github.com/silee-tools/cli/compare/git-tidy/v0.7.3...git-tidy/v0.8.0) (2026-10-01)
 
 

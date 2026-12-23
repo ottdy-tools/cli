@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/ottdy-tools/cli/compare/git-update-default/v0.2.1...git-update-default/v0.2.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* 버전 표시의 저작권자를 ottdy 로 바꿉니다 ([411e3d6](https://github.com/ottdy-tools/cli/commit/411e3d61c5d5d0fb7d19bd150fc6c4f579aa7950))
+
 ## [0.2.1](https://github.com/silee-tools/cli/compare/git-update-default/v0.2.0...git-update-default/v0.2.1) (2026-07-11)
 
 
