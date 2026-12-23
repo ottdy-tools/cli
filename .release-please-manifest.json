@@ -1,7 +1,7 @@
 {
-  "apps/jg": "0.7.1",
-  "apps/totp": "1.1.2",
-  "apps/git-tidy": "0.8.0",
-  "apps/git-update-default": "0.2.1",
-  "apps/dia-tabs-cli": "0.0.0"
+  "apps/jg": "0.7.2",
+  "apps/totp": "1.1.3",
+  "apps/git-tidy": "0.8.1",
+  "apps/git-update-default": "0.2.2",
+  "apps/dia-tabs-cli": "0.1.0"
 }
