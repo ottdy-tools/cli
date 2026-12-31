@@ -49,7 +49,7 @@ func Snapshots(dir string) ([]string, error) {
 
 // Save 는 지금 탭을 스냅숏으로 저장하고 최근 keep 개만 남긴다.
 func Save(dir string, ts []tabs.Tab, now time.Time, keep int) (string, error) {
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", err
 	}
 	path := filepath.Join(dir, now.UTC().Format("20060102T150405Z")+".json")
@@ -63,7 +63,7 @@ func Save(dir string, ts []tabs.Tab, now time.Time, keep int) (string, error) {
 	}{now.Format(time.RFC3339), ts}); err != nil {
 		return "", err
 	}
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		if errors.Is(err, os.ErrExist) {
 			return path, ErrSnapshotExists
