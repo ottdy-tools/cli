@@ -70,10 +70,10 @@ gh secret set HOMEBREW_TAP_TOKEN \
 
 ## Self-hosted 러너 사용 (선택)
 
-build-and-upload job 의 runner 는 다음 우선순위로 결정된다.
+build-and-upload job 의 runner 는 각 도구의 `.goreleaser.yaml` `goos` 로 결정된다(`release-please` job 의 matrix step 이 `goos` 를 읽어 매트릭스에 OS 를 붙인다).
 
-- `apps/totp`·`apps/dia-tabs-cli` 매트릭스: `vars.RUNNER_MACOS` 가 설정되어 있으면 그 값을, 아니면 `macos-latest`. (totp 는 cgo + Keychain, dia-tabs-cli 는 Swift 앱 빌드로 macOS 가 강제됨)
-- 그 외 매트릭스: `vars.RUNNER_LINUX` 가 설정되어 있으면 그 값을, 아니면 `ubuntu-latest`.
+- `goos` 에 `linux` 가 포함된 도구: `vars.RUNNER_LINUX` 가 설정되어 있으면 그 값을, 아니면 `ubuntu-latest`.
+- `darwin` 전용 도구: `vars.RUNNER_MACOS` 가 설정되어 있으면 그 값을, 아니면 `macos-latest`. (totp 는 cgo + Keychain, dia-tabs-cli 는 Swift 앱 빌드로 macOS 가 강제됨)
 
 자체 호스팅 macOS / Linux 러너가 있으면 GitHub Actions 의 self-hosted 러너 라벨을 `vars.RUNNER_MACOS` / `vars.RUNNER_LINUX` 에 등록한다. 미설정 시 GitHub-hosted 로 동작한다.
 
@@ -99,7 +99,7 @@ gh variable set RUNNER_MACOS --repo ottdy-tools/cli --body "self-hosted"
 ## 신규 도구 추가 절차
 
 1. `apps/<new-tool>/` 디렉토리에 도구 코드 + `.mise.toml` + README + `.goreleaser.yaml` 작성. 현재 공통 릴리스 workflow 는 모든 도구가 GoReleaser 기반이라고 가정하며, GoReleaser 설정이 없으면 build-and-upload 단계가 실패하도록 검증한다.
-2. `.github/workflows/<new-tool>-ci.yml` paths 필터 CI 추가
+2. `.github/workflows/<new-tool>-ci.yml` paths 필터 CI 추가 (`runs-on` 은 `.goreleaser.yaml` `goos` 기준)
 3. `release-please-config.json` 의 `packages` 에 `"apps/<new-tool>": {"package-name": "<new-tool>"}` 추가
 4. `.release-please-manifest.json` 에 `"apps/<new-tool>": "0.0.0"` 추가
 5. `mise run install` 과 `internal/runtimechannel` 에 개발·배포 채널 선택 계약을 구현

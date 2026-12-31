@@ -35,10 +35,10 @@
 ## 새 도구 추가 체크리스트
 
 1. `apps/<tool>/` 생성, 도구 코드 + `.mise.toml` + README + `.goreleaser.yaml` + `completions/_<tool>` + `completions/<tool>.bash` 추가
-2. `.github/workflows/<tool>-ci.yml` 추가 (paths 필터: `apps/<tool>/**`)
+2. `.github/workflows/<tool>-ci.yml` 추가 (paths 필터: `apps/<tool>/**`, `runs-on` 은 도구의 `.goreleaser.yaml` `goos` 기준 — `linux` 포함이면 `ubuntu-latest`, `darwin` 전용이면 `macos-latest`)
 3. 루트 `README.md` / `docs/README_ko.md` 의 도구 표 갱신
 4. `release-please-config.json` 의 `packages` 에 `"apps/<new-tool>": {"package-name": "<new-tool>"}` 추가
 5. `.release-please-manifest.json` 에 `"apps/<new-tool>": "0.0.0"` 추가 (첫 `feat` commit 이 0.1.0 으로 자동 bump)
 6. homebrew-tap 에 `Formula/<new-tool>.rb` 골격 작성 (sha256 placeholder). 첫 릴리스 후 release-please.yml 의 후속 step 이 sha256/version 자동 갱신.
-7. 버전 플래그를 표준 형식으로 제공한다. 새 도구는 `-v` 와 `--version` 입력 시 표준 출력에 `<tool> v<version> © 2026 ottdy` 한 줄을 찍고 종료 코드 0 으로 끝나야 한다. 이는 conformance 게이트(`scripts/check-version-format.sh` 와 `.github/workflows/version-conformance.yml`)가 `apps/*` 를 자동 순회하며 강제하므로 별도 등록은 필요 없다. 게이트의 OS 라우팅은 도구의 `.goreleaser.yaml` `goos` 를 단일 진실 소스로 삼는다(소문자 `linux` 가 있으면 ubuntu, `darwin` 전용이면 macos, `builds: [{skip: true}]` 인 순수 zsh 플러그인은 ubuntu 에서 source 후 검증). 따라서 `.goreleaser.yaml` 의 `goos` 를 실제 빌드 대상과 일치하게 유지한다. Go 도구는 `versionLine(name, version string) string` 같은 작은 순수 함수로 형식 한 줄을 만들어 표준 출력에 쓴다.
+7. 버전 플래그를 표준 형식으로 제공한다. 새 도구는 `-v` 와 `--version` 입력 시 표준 출력에 `<tool> v<version> © 2026 ottdy` 한 줄을 찍고 종료 코드 0 으로 끝나야 한다. 이는 conformance 게이트(`scripts/check-version-format.sh` 와 `.github/workflows/version-conformance.yml`)가 `apps/*` 를 자동 순회하며 강제하므로 별도 등록은 필요 없다. 게이트의 OS 라우팅은 도구의 `.goreleaser.yaml` `goos` 를 단일 진실 소스로 삼는다(소문자 `linux` 가 있으면 ubuntu, `darwin` 전용이면 macos, `builds: [{skip: true}]` 인 순수 zsh 플러그인은 ubuntu 에서 source 후 검증). 따라서 `.goreleaser.yaml` 의 `goos` 를 실제 빌드 대상과 일치하게 유지한다. 릴리스 워크플로(`release-please.yml`)의 러너 OS 라우팅도 같은 `goos` 를 읽는다. Go 도구는 `versionLine(name, version string) string` 같은 작은 순수 함수로 형식 한 줄을 만들어 표준 출력에 쓴다.
 8. PATH 앞쪽의 개발 바이너리를 유지하면서 배포 버전을 선택할 수 있도록 런타임 채널 계약을 구현한다. `mise run install` 은 Homebrew prefix 아래 상태를 `channel=dev` 로 원자적으로 바꾸고, `internal/runtimechannel` 은 고정된 Homebrew 설치 경로만 선택하며, Formula `post_install` 은 같은 상태를 `channel=release` 로 바꾼다. `scripts/check-runtime-channel-contract.sh` 가 `apps/*` 를 자동 순회하므로 별도 등록은 필요 없다.
