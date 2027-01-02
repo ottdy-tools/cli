@@ -39,17 +39,17 @@ jobs:
     env:
       CONFORMANCE_LEG: ${{ matrix.leg }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
       - name: Check out Homebrew tap contract
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: ottdy-tools/homebrew-tap
           ref: e092b62f47a4d454ac3fc1cd654e5bdba6765e18
           persist-credentials: false
           path: .runtime-channel/homebrew-tap
-      - uses: jdx/mise-action@v4
+      - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4
       - name: Trust mise configs
         run: |
           for f in .mise.toml apps/*/.mise.toml; do
