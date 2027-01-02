@@ -18,24 +18,28 @@ on:
         required: false
         type: string
 
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
 
 jobs:
   release-please:
+    permissions:
+      contents: write
+      pull-requests: write
     runs-on: ${{ vars.RUNNER_LINUX || 'ubuntu-latest' }}
     outputs:
       releases_created: ${{ steps.rp.outputs.releases_created }}
       paths_released: ${{ steps.rp.outputs.paths_released }}
-      matrix_paths: ${{ steps.matrix.outputs.paths }}
+      matrix_include: ${{ steps.matrix.outputs.include }}
     steps:
-      - uses: googleapis/release-please-action@v4
+      - uses: googleapis/release-please-action@5c625bfb5d1ff62eadeeb3772007f7f66fdcf071 # v4
         id: rp
         if: github.event_name == 'push'
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
       - id: matrix
         env:
           DISPATCH_TOOL: ${{ inputs.tool }}
@@ -43,15 +47,41 @@ jobs:
         run: |
           set -euo pipefail
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "$DISPATCH_TOOL" ]; then
-            paths=$(printf '["apps/%s"]' "$DISPATCH_TOOL")
+            paths=$(jq -cn --arg path "apps/$DISPATCH_TOOL" '[$path]')
           else
             paths="${PATHS_RELEASED:-[]}"
           fi
-          echo "paths=$paths" >> "$GITHUB_OUTPUT"
-          echo "matrix paths: $paths"
+
+          # 러너 OS 는 .goreleaser.yaml 의 goos 로 정한다 (규칙: scripts/check-version-format.sh 의 required_leg_of).
+          os_of() {
+            local gr="$1/.goreleaser.yaml" goos_section
+            # 파일이 없으면 그 도구의 build-and-upload job 이 실패로 알린다. 다른 도구의 릴리스는 막지 않는다.
+            if [ ! -f "$gr" ] || grep -qE 'skip:[[:space:]]*true' "$gr"; then
+              echo ubuntu
+              return
+            fi
+            goos_section="$(sed -n '/^[[:space:]]*goos:/,/^[[:space:]]*goarch:/p' "$gr")"
+            if grep -qw 'linux' <<< "$goos_section"; then
+              echo ubuntu
+            else
+              echo macos
+            fi
+          }
+
+          path_list="$(jq -r '.[]' <<< "$paths")"
+          include='[]'
+          while IFS= read -r path; do
+            [ -n "$path" ] || continue
+            include="$(jq -c --arg path "$path" --arg os "$(os_of "$path")" '. + [{path: $path, os: $os}]' <<< "$include")"
+          done <<< "$path_list"
+
+          echo "include=$include" >> "$GITHUB_OUTPUT"
+          echo "matrix include: $include"
 
   build-and-upload:
     needs: release-please
+    permissions:
+      contents: write
     if: |
       (github.event_name == 'push' && needs.release-please.outputs.releases_created == 'true') ||
       (github.event_name == 'workflow_dispatch' && inputs.tool != '' && inputs.version != '')
@@ -61,18 +91,15 @@ jobs:
       max-parallel: 1
       fail-fast: false
       matrix:
-        # workflow_dispatch 경로일 때는 단일 path, push 경로일 때는 release-please 출력 사용.
-        # JSON 문자열은 release-please job 의 outputs.matrix_paths 로 미리 만들어 둔다 (expression 안 quote escape 회피).
-        path: ${{ fromJSON(needs.release-please.outputs.matrix_paths) }}
-    # totp(cgo+Keychain)와 dia-tabs-cli(Swift 앱 빌드)는 macOS 필요. 그 외엔 ubuntu.
+        # release-please job 이 만든 [{path, os}] 목록. workflow_dispatch 면 한 개, push 면 릴리스된 도구 전부.
+        include: ${{ fromJSON(needs.release-please.outputs.matrix_include) }}
     # vars.RUNNER_MACOS / RUNNER_LINUX 가 설정되어 있으면 self-hosted 라벨 우선 사용.
-    runs-on: ${{ (matrix.path == 'apps/totp' || matrix.path == 'apps/dia-tabs-cli') && (vars.RUNNER_MACOS || 'macos-latest') || (vars.RUNNER_LINUX || 'ubuntu-latest') }}
+    runs-on: ${{ matrix.os == 'macos' && (vars.RUNNER_MACOS || 'macos-latest') || (vars.RUNNER_LINUX || 'ubuntu-latest') }}
     env:
-      # 같은 step 의 env 는 그 step 의 if 평가 시점에 아직 사용할 수 없다.
-      # secret 을 job env 로 올려 갱신/수동 안내 step 이 상호 배타적으로 동작하게 한다.
-      HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+      # step 의 if 는 secrets 를 읽지 못하므로 유무만 job env 에 둔다. 토큰 값은 tap 갱신 step 에만 준다.
+      HAS_HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN != '' }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           fetch-depth: 0
 
@@ -114,12 +141,12 @@ jobs:
           echo "Releasing ${tool} ${version}"
 
       - name: Setup Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: stable
 
       - name: Run GoReleaser (artifact only, release.disable=true)
-        uses: goreleaser/goreleaser-action@v6
+        uses: goreleaser/goreleaser-action@e435ccd777264be153ace6237001ef4d979d3a7a # v6
         with:
           distribution: goreleaser
           version: '~> v2'
@@ -158,7 +185,7 @@ jobs:
 
       # ─── homebrew-tap formula sha256 + version 자동 갱신 ───
       - name: Update homebrew-tap formula
-        if: env.HOMEBREW_TAP_TOKEN != ''
+        if: env.HAS_HOMEBREW_TAP_TOKEN == 'true'
         env:
           HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
         run: |
@@ -182,9 +209,13 @@ jobs:
           fi
 
           tap_dir="$(mktemp -d)/homebrew-tap"
-          git clone --depth=1 \
-            "https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/ottdy-tools/homebrew-tap.git" \
-            "$tap_dir"
+          # 토큰은 URL·명령 인자·.git/config 에 남지 않도록 환경 변수 설정으로 넘긴다.
+          basic="$(printf 'x-access-token:%s' "$HOMEBREW_TAP_TOKEN" | base64 | tr -d '\n')"
+          echo "::add-mask::$basic"
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $basic"
+          git clone --depth=1 "https://github.com/ottdy-tools/homebrew-tap.git" "$tap_dir"
 
           formula_path="${tap_dir}/Formula/${formula_name}.rb"
           if [ ! -f "$formula_path" ]; then
@@ -192,20 +223,7 @@ jobs:
             exit 0
           fi
 
-          # version 라인 먼저 갱신, 그 다음 sha256 (script 가 갱신된 version 으로 #{version} 치환).
-          python3 - "$formula_path" "$ver_strip" <<'PY'
-          import re, sys
-          path, ver = sys.argv[1], sys.argv[2]
-          src = open(path).read()
-          new = re.sub(r'(version\s+")[^"]+(")', rf'\g<1>{ver}\g<2>', src, count=1)
-          if new != src:
-              open(path, "w").write(new)
-              print(f"version → {ver}")
-          else:
-              print("version 라인 변경 없음")
-          PY
-
-          python3 scripts/update-homebrew-formula.py "$formula_path" "$checksums"
+          python3 scripts/update-homebrew-formula.py --version "$ver_strip" "$formula_path" "$checksums"
 
           cd "$tap_dir"
           git config user.name "github-actions[bot]"
@@ -231,8 +249,6 @@ jobs:
           done
 
       - name: Manual update notice
-        if: env.HOMEBREW_TAP_TOKEN == ''
-        env:
-          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        if: env.HAS_HOMEBREW_TAP_TOKEN != 'true'
         run: |
           echo "::notice title=Homebrew formula 수동 갱신 필요::HOMEBREW_TAP_TOKEN secret 미설정. release 의 checksums.txt 로 ottdy-tools/homebrew-tap 의 Formula/${{ steps.ctx.outputs.tool }}.rb 를 수동 갱신하세요."
