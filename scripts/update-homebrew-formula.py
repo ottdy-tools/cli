@@ -1,29 +1,31 @@
 #!/usr/bin/env python3
-"""모노레포 릴리스 후 homebrew-tap formula 의 sha256 placeholder 를 실제 값으로 갱신.
+"""모노레포 릴리스 후 homebrew-tap formula 의 version·sha256 라인을 실제 값으로 갱신.
 
 호출 형태:
-    update-homebrew-formula.py <formula-path> <checksums-path>
+    update-homebrew-formula.py [--version <X.Y.Z>] <formula-path> <checksums-path>
 
 동작:
 1. checksums.txt 를 파싱하여 {filename: sha256} 매핑 구성
-2. formula 의 각 url 라인 바로 다음에 오는 sha256 라인을 갱신
+2. --version 이 주어지면 formula 의 `version "X.Y.Z"` 라인을 그 값으로 바꾸고
+   url 의 #{version} 도 같은 값으로 치환해 파일명을 구한다.
+   주어지지 않으면 formula 의 현재 version 라인에서 읽는다.
+3. formula 의 각 url 라인 바로 다음에 오는 sha256 라인을 갱신
    - url 의 마지막 path 컴포넌트(파일명) 가 checksums 매핑의 키와 일치하면 교체
-3. 갱신된 라인 수를 stdout 으로 보고
-4. 매칭되는 url 이 없으면 에러 + exit 1
+4. 갱신된 라인 수를 stdout 으로 보고
+5. 매칭되는 url 이 없으면 경고만 출력 (exit 0)
 
 저장소 원칙(안정성) 적용:
 - 정규식이 아니라 라인 기반 파싱 (formula 형식 변동에 둔감)
-- 멱등성: 이미 sha256 이 갱신되어 있어도(=placeholder 가 아니어도) 동일 결과
+- 멱등성: 이미 sha256·version 이 갱신되어 있어도 동일 결과
 - 표준 라이브러리만 사용 (의존성 0)
 """
 
 from __future__ import annotations
 
+import argparse
 import re
 import sys
 from pathlib import Path
-
-PLACEHOLDER_PREFIX = '"0' * 1  # placeholder sha256 시작은 "0000..."
 
 
 def parse_checksums(path: Path) -> dict[str, str]:
@@ -64,22 +66,35 @@ def current_version(formula_path: Path) -> str | None:
 
 
 def update_formula(formula_path: Path, checksums: dict[str, str], version: str | None = None) -> int:
-    """formula 의 sha256 라인을 갱신하고 변경된 라인 수 반환.
+    """formula 의 version 라인(version 인자 지정 시)과 sha256 라인을 갱신하고 변경된 라인 수 반환.
 
-    version 이 주어지면 url 안의 #{version} 을 그 값으로 치환한 뒤 filename 추출.
-    주어지지 않으면 formula 의 version "X.Y.Z" 라인에서 자동 추출.
+    version 이 주어지면 `version "..."` 라인을 그 값으로 바꾸고 url 안의 #{version} 도
+    같은 값으로 치환해 filename 을 구한다. 주어지지 않으면 formula 의 현재 version 을 쓴다.
     """
-    if version is None:
-        version = current_version(formula_path)
-
     lines = formula_path.read_text(encoding="utf-8").splitlines(keepends=True)
     updated = 0
+
+    if version is not None:
+        for i, line in enumerate(lines):
+            if re.match(r'^\s*version\s+"', line):
+                new_line = re.sub(
+                    r'^(\s*version\s+")[^"]+(")',
+                    lambda m: f"{m.group(1)}{version}{m.group(2)}",
+                    line,
+                    count=1,
+                )
+                if new_line != line:
+                    lines[i] = new_line
+                    updated += 1
+                break
+
+    url_version = version if version is not None else current_version(formula_path)
     pending_filename: str | None = None
 
     for i, line in enumerate(lines):
         stripped = line.strip()
         if stripped.startswith("url "):
-            pending_filename = url_filename(stripped, version)
+            pending_filename = url_filename(stripped, url_version)
             continue
         if pending_filename and stripped.startswith("sha256 "):
             sha = checksums.get(pending_filename)
@@ -104,27 +119,33 @@ def update_formula(formula_path: Path, checksums: dict[str, str], version: str |
 
 
 def main() -> int:
-    if len(sys.argv) != 3:
-        print(f"usage: {sys.argv[0]} <formula-path> <checksums-path>", file=sys.stderr)
-        return 2
+    parser = argparse.ArgumentParser(description="homebrew-tap formula 의 version·sha256 라인을 실제 값으로 갱신")
+    parser.add_argument("--version", help="formula 의 version 라인과 url 의 #{version} 에 쓸 버전 (예: 0.2.0, v 접두 허용)")
+    parser.add_argument("formula_path", type=Path)
+    parser.add_argument("checksums_path", type=Path)
+    args = parser.parse_args()
 
-    formula_path = Path(sys.argv[1])
-    checksums_path = Path(sys.argv[2])
-
-    if not formula_path.is_file():
-        print(f"formula 파일 없음: {formula_path}", file=sys.stderr)
+    if not args.formula_path.is_file():
+        print(f"formula 파일 없음: {args.formula_path}", file=sys.stderr)
         return 1
-    if not checksums_path.is_file():
-        print(f"checksums 파일 없음: {checksums_path}", file=sys.stderr)
+    if not args.checksums_path.is_file():
+        print(f"checksums 파일 없음: {args.checksums_path}", file=sys.stderr)
         return 1
 
-    checksums = parse_checksums(checksums_path)
+    checksums = parse_checksums(args.checksums_path)
     if not checksums:
-        print(f"checksums 가 비어 있음: {checksums_path}", file=sys.stderr)
+        print(f"checksums 가 비어 있음: {args.checksums_path}", file=sys.stderr)
         return 1
 
-    updated = update_formula(formula_path, checksums)
-    print(f"{formula_path.name}: {updated} sha256 라인 갱신")
+    version = args.version
+    if version is not None:
+        version = version.removeprefix("v")
+        if not version:
+            print("--version 값이 비어 있음", file=sys.stderr)
+            return 2
+
+    updated = update_formula(args.formula_path, checksums, version)
+    print(f"{args.formula_path.name}: {updated} 라인 갱신")
     if updated == 0:
         print(
             "WARN: 갱신된 라인이 0건 — url 패턴이 checksums 와 매칭되지 않거나 이미 최신",
